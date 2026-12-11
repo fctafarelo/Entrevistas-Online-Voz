@@ -99,7 +99,7 @@
                 </div>
                 <h2 class="font-display text-xl font-bold text-slate-900">Acesso restrito</h2>
                 <p class="text-sm text-slate-500 mt-2">Esta área é exclusiva do administrador.</p>
-                <button type="button" onclick="logout()" class="mt-5 px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-medium cursor-pointer">Sair</button>
+                <a href="./" class="mt-5 inline-flex px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium">Ir para o Portal do Cliente</a>
             </div>
         </section>
 
@@ -192,8 +192,9 @@
 
         window.addEventListener('load', async () => {
             const { data } = await sb.auth.getSession();
+            // Entrada única: sem login, volta para a tela inicial do portal
             if (data.session) await enterAdmin(data.session.user);
-            else showOnly('login-section');
+            else window.location.replace('./');
         });
 
         function showOnly(id) {
@@ -236,9 +237,7 @@
 
         async function logout() {
             await sb.auth.signOut();
-            adminUser = null;
-            clients = [];
-            showOnly('login-section');
+            window.location.replace('./');
         }
 
         async function loadClients() {
