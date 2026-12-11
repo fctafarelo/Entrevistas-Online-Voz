@@ -146,6 +146,9 @@
                         <div>
                             <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Senha</label>
                             <input id="login-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all" placeholder="Sua senha">
+                            <div class="text-right mt-2">
+                                <button type="button" onclick="showForgot()" class="text-xs font-medium text-teal-700 hover:text-teal-900 hover:underline cursor-pointer">Esqueci minha senha</button>
+                            </div>
                         </div>
                         <button type="submit" id="btn-login" class="w-full px-5 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                             <i class="ph ph-sign-in text-lg"></i> Entrar
@@ -228,6 +231,55 @@
                 </button>
             </div>
         </section>
+        <!-- ESQUECI A SENHA -->
+        <section id="forgot-section" class="hidden fade-in">
+            <div class="max-w-md mx-auto bg-white rounded-3xl border border-sage-200 shadow-sm p-6 sm:p-7">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mb-4">
+                    <i class="ph-fill ph-key text-2xl"></i>
+                </div>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Esqueci minha senha</h2>
+                <p class="text-sm text-slate-500 mt-1.5 mb-5">Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.</p>
+                <div id="forgot-message" class="hidden mb-4 px-4 py-3 rounded-2xl text-sm"></div>
+                <form id="form-forgot" onsubmit="handleForgot(event)" class="space-y-4">
+                    <div>
+                        <label for="forgot-email" class="block text-sm font-medium text-slate-700 mb-1.5">E-mail</label>
+                        <input id="forgot-email" type="email" autocomplete="email" required class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all" placeholder="voce@email.com">
+                    </div>
+                    <button type="submit" id="btn-forgot" class="w-full px-5 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph ph-paper-plane-tilt text-lg"></i> Enviar link de recuperação
+                    </button>
+                </form>
+                <button type="button" onclick="backFromForgot()" class="mt-5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
+                    <i class="ph ph-arrow-left"></i> Voltar para o login
+                </button>
+            </div>
+        </section>
+
+        <!-- CRIAR NOVA SENHA (aberta pelo link do e-mail) -->
+        <section id="reset-section" class="hidden fade-in">
+            <div class="max-w-md mx-auto bg-white rounded-3xl border border-sage-200 shadow-sm p-6 sm:p-7">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mb-4">
+                    <i class="ph-fill ph-lock-key-open text-2xl"></i>
+                </div>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Criar nova senha</h2>
+                <p class="text-sm text-slate-500 mt-1.5 mb-5">Escolha uma nova senha para a sua conta.</p>
+                <div id="reset-message" class="hidden mb-4 px-4 py-3 rounded-2xl text-sm bg-rose-50 text-rose-800 border border-rose-200"></div>
+                <form onsubmit="handleReset(event)" class="space-y-4">
+                    <div>
+                        <label for="reset-password" class="block text-sm font-medium text-slate-700 mb-1.5">Nova senha</label>
+                        <input id="reset-password" type="password" autocomplete="new-password" required minlength="6" class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all" placeholder="Mínimo 6 caracteres">
+                    </div>
+                    <div>
+                        <label for="reset-password2" class="block text-sm font-medium text-slate-700 mb-1.5">Confirmar nova senha</label>
+                        <input id="reset-password2" type="password" autocomplete="new-password" required minlength="6" class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all" placeholder="Repita a nova senha">
+                    </div>
+                    <button type="submit" id="btn-reset" class="w-full px-5 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph ph-check-circle text-lg"></i> Salvar nova senha e entrar
+                    </button>
+                </form>
+            </div>
+        </section>
+
         <!-- ================= ÁREA ADMIN ================= -->
 
         <!-- LOGIN DO ADMIN (tom escuro) -->
@@ -250,6 +302,9 @@
                         <div>
                             <label for="adm-password" class="block text-sm font-medium text-slate-300 mb-1.5">Senha</label>
                             <input id="adm-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white placeholder:text-slate-500 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/20 px-4 py-3 text-sm outline-none transition-all" placeholder="Senha">
+                            <div class="text-right mt-2">
+                                <button type="button" onclick="showForgot()" class="text-xs font-medium text-teal-400 hover:text-teal-300 hover:underline cursor-pointer">Esqueci minha senha</button>
+                            </div>
                         </div>
                         <button type="submit" id="adm-btn-login" class="w-full px-5 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                             <i class="ph ph-sign-in text-lg"></i> Entrar como administrador
@@ -378,6 +433,12 @@
         const CFG = window.APP_CONFIG;
         const escapeHtml = window.escapeHtml;
 
+        // Lê o endereço antes do Supabase limpar o link (recuperação de senha / erros de link)
+        const URL_PARAMS = new URLSearchParams(window.location.search);
+        const URL_HASH = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        let recoveryInProgress = URL_PARAMS.get('recuperar') === '1' || URL_HASH.get('type') === 'recovery';
+        const URL_AUTH_ERROR = URL_HASH.get('error_code') || URL_HASH.get('error') || URL_PARAMS.get('error_code');
+
         const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
@@ -414,6 +475,12 @@
             setMode(appMode);
 
             sb.auth.onAuthStateChange((event, session) => {
+                if (event === 'PASSWORD_RECOVERY') {
+                    recoveryInProgress = true;
+                    showOnly('reset-section');
+                    return;
+                }
+                if (recoveryInProgress) return;
                 // A área admin controla o próprio login; aqui só tratamos clientes
                 if (appMode !== 'cliente') return;
                 if (event === 'SIGNED_OUT') {
@@ -424,6 +491,29 @@
             });
 
             const { data } = await sb.auth.getSession();
+
+            // Chegou pelo link "criar nova senha" do e-mail
+            if (recoveryInProgress) {
+                if (data.session) {
+                    showOnly('reset-section');
+                    return;
+                }
+                recoveryInProgress = false;
+                cleanAuthUrl();
+                showLoginForMode();
+                showLoginError('O link para criar nova senha expirou ou já foi usado. Clique em "Esqueci minha senha" para receber outro.');
+                return;
+            }
+            // Link de e-mail inválido/expirado (confirmação de conta, etc.)
+            if (URL_AUTH_ERROR) {
+                cleanAuthUrl();
+                if (!data.session) {
+                    showLoginForMode();
+                    showLoginError('Este link expirou ou já foi usado. Se você já confirmou sua conta, é só entrar com e-mail e senha.');
+                    return;
+                }
+            }
+
             if (appMode === 'admin') {
                 if (data.session) await enterAdmin(data.session.user);
                 else showAdminLogin();
@@ -436,7 +526,8 @@
 
         function showOnly(sectionId) {
             ['loading-section', 'auth-section', 'interview-section', 'result-section',
-             'admin-login-section', 'admin-list-section', 'admin-detail-section'].forEach(id => {
+             'admin-login-section', 'admin-list-section', 'admin-detail-section',
+             'forgot-section', 'reset-section'].forEach(id => {
                 document.getElementById(id).classList.toggle('hidden', id !== sectionId);
             });
             const logged = sectionId === 'interview-section' || sectionId === 'result-section';
@@ -567,6 +658,87 @@
         }
 
         // =====================================================
+        // ESQUECI A SENHA / NOVA SENHA
+        // =====================================================
+        function cleanAuthUrl() {
+            history.replaceState(null, '', window.location.pathname);
+        }
+
+        function showLoginForMode() {
+            if (appMode === 'admin') showAdminLogin();
+            else { showAuth(); setAuthTab('login'); }
+        }
+
+        function showLoginError(text) {
+            if (appMode === 'admin') showAdmMessage(text);
+            else showAuthMessage(text);
+        }
+
+        function setBoxMessage(id, text, type) {
+            const el = document.getElementById(id);
+            el.className = 'mb-4 px-4 py-3 rounded-2xl text-sm ' + (type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-rose-50 text-rose-800 border border-rose-200');
+            el.textContent = text;
+        }
+
+        function showForgot() {
+            const typed = document.getElementById(appMode === 'admin' ? 'adm-email' : 'login-email').value.trim();
+            document.getElementById('forgot-email').value = typed;
+            document.getElementById('forgot-message').className = 'hidden';
+            document.getElementById('form-forgot').classList.remove('hidden');
+            showOnly('forgot-section');
+        }
+
+        function backFromForgot() {
+            showLoginForMode();
+        }
+
+        async function handleForgot(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value.trim();
+            setButtonLoading('btn-forgot', true, 'Enviando…');
+            const { error } = await sb.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin + window.location.pathname + '?recuperar=1'
+            });
+            setButtonLoading('btn-forgot', false);
+            if (error) {
+                setBoxMessage('forgot-message', window.traduzErroAuth(error), 'error');
+                return;
+            }
+            document.getElementById('form-forgot').classList.add('hidden');
+            setBoxMessage('forgot-message',
+                `Pronto! Se existir uma conta com ${email}, você vai receber em instantes um e-mail com o link para criar uma nova senha. Confira também a caixa de spam.`,
+                'success');
+        }
+
+        async function handleReset(e) {
+            e.preventDefault();
+            const p1 = document.getElementById('reset-password').value;
+            const p2 = document.getElementById('reset-password2').value;
+            const msg = document.getElementById('reset-message');
+            msg.classList.add('hidden');
+            if (p1.length < 6) { msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; msg.classList.remove('hidden'); return; }
+            if (p1 !== p2) { msg.textContent = 'As senhas não conferem.'; msg.classList.remove('hidden'); return; }
+
+            setButtonLoading('btn-reset', true, 'Salvando…');
+            const { data, error } = await sb.auth.updateUser({ password: p1 });
+            setButtonLoading('btn-reset', false);
+            if (error) {
+                msg.textContent = window.traduzErroAuth(error);
+                msg.classList.remove('hidden');
+                return;
+            }
+            recoveryInProgress = false;
+            cleanAuthUrl();
+            document.getElementById('reset-password').value = '';
+            document.getElementById('reset-password2').value = '';
+            showToast('Nova senha salva!', 'success');
+            if (appMode === 'admin') await enterAdmin(data.user);
+            else enterPortal(data.user);
+        }
+
+        // =====================================================
         // PORTAL: CARREGAR DADOS DO CLIENTE
         // =====================================================
         async function enterPortal(user) {
@@ -574,18 +746,6 @@
             portalLoadedFor = user.id;
             currentUser = user;
             showOnly('loading-section');
-
-            // A tela inicial é exclusiva para clientes
-            const { data: isAdmin } = await sb.rpc('is_admin');
-            if (isAdmin === true) {
-                portalLoadedFor = null;
-                currentUser = null;
-                await sb.auth.signOut();
-                showAuth();
-                setAuthTab('login');
-                showAuthMessage('Esta conta é de administrador. Use o botão "Área Admin" no rodapé da página.');
-                return;
-            }
 
             const [perfilRes, entrevistaRes] = await Promise.all([
                 sb.from('perfis').select('nome, email, whatsapp').eq('id', user.id).maybeSingle(),
@@ -1448,8 +1608,9 @@
                 return;
             }
             admClients = (data || [])
-                .filter(c => c.id !== adminUser.id)
                 .map(c => ({ ...c, entrevista: Array.isArray(c.entrevistas) ? (c.entrevistas[0] || null) : (c.entrevistas || null) }))
+                // O próprio admin só aparece na lista se também tiver respondido como cliente
+                .filter(c => c.id !== adminUser.id || c.entrevista)
                 .sort((a, b) => admDataRef(b) - admDataRef(a));
 
             document.getElementById('adm-stat-total').textContent = admClients.length;
