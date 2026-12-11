@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Briefing Interativo — Criação de Site Profissional</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons para ícones limpos e modernos -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        sage: {
+                            50: '#f4f7f6',
+                            100: '#e3ebe8',
+                            200: '#c6d7d1',
+                            300: '#9ebcb2',
+                            400: '#759c90',
+                            500: '#568074',
+                            600: '#42665c',
+                            700: '#37534b',
+                            800: '#2f443e',
+                            900: '#293935',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animação suave para o botão de gravação ativo */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.5);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 12px rgba(225, 29, 72, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0);
+            }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+        }
+
+        /* Barras de equalizador animadas durante gravação */
+        @keyframes eq-bar {
+            0%, 100% { height: 6px; }
+            50% { height: 18px; }
+        }
+        .eq-1 { animation: eq-bar 0.7s infinite ease-in-out; }
+        .eq-2 { animation: eq-bar 0.5s infinite ease-in-out 0.15s; }
+        .eq-3 { animation: eq-bar 0.8s infinite ease-in-out 0.3s; }
+
+        /* Transições suaves */
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-sage-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900">
+
+    <!-- Cabeçalho Superior -->
+    <header class="bg-white border-b border-sage-200/80 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i class="ph-fill ph-sparkle text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-tight">
+                        Entrevista de Briefing
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Criação do seu Site Profissional • Responda falando ou digitando
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles de Modo de Visualização (Passo a Passo vs Lista Completa) -->
+            <div id="view-toggle-container" class="flex items-center bg-sage-100 p-1 rounded-xl self-start sm:self-auto">
+                <button type="button" id="btn-mode-step" onclick="setViewMode('step')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-teal-800 shadow-xs flex items-center gap-1.5">
+                    <i class="ph ph-cards"></i> Etapa por Etapa
+                </button>
+                <button type="button" id="btn-mode-all" onclick="setViewMode('all')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i class="ph ph-list-bullets"></i> Ver Todas (7)
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div id="progress-wrapper" class="w-full bg-sage-100 h-1.5">
+            <div id="progress-bar" class="bg-teal-600 h-1.5 transition-all duration-300 ease-out" style="width: 14.28%"></div>
+        </div>
+    </header>
+
+    <!-- Aviso Discreto caso o navegador não suporte Web Speech API -->
+    <div id="speech-unsupported-banner" class="hidden max-w-4xl mx-auto w-full px-4 sm:px-6 pt-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3 text-amber-800 text-xs sm:text-sm">
+            <i class="ph-fill ph-warning-circle text-lg text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-medium">Transcrição por voz indisponível neste navegador</p>
+                <p class="text-amber-700/90 mt-0.5">
+                    Para usar o botão de microfone e falar suas respostas, recomendamos abrir esta página no <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong> ou <strong>Safari</strong>. Você ainda pode preencher todas as respostas normalmente digitando.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Principal -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- TELA 1: FORMULÁRIO DE ENTREVISTA -->
+        <section id="interview-section" class="space-y-6">
+            
+            <!-- Cartão de Boas-vindas / Instrução rápida -->
+            <div class="bg-white rounded-2xl border border-sage-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="ph-fill ph-microphone text-lg"></i>
+                    </div>
+                    <div class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        <strong class="text-slate-800">Dica prática:</strong> Clique em <span class="inline-flex items-center gap-1 font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md"><i class="ph-fill ph-microphone"></i> Falar resposta</span> e converse naturalmente como se estivesse explicando para um paciente. Você pode pausar, complementar falando novamente ou editar o texto livremente.
+                    </div>
+                </div>
+                <div class="text-xs font-medium text-slate-500 shrink-0 bg-sage-50 px-3 py-1.5 rounded-xl border border-sage-200/60 text-center">
+                    Respondidas: <span id="answered-count" class="text-teal-700 font-bold">0</span> de 7
+                </div>
+            </div>
+
+            <!-- Container dinâmico das perguntas -->
+            <div id="questions-container" class="space-y-6">
+                <!-- Renderizado via JavaScript -->
+            </div>
+
+            <!-- Navegação Inferior (Modo Etapa por Etapa ou Botão Finalizar) -->
+            <div id="navigation-footer" class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <!-- Botões gerados dinamicamente conforme o modo -->
+            </div>
+
+        </section>
+
+        <!-- TELA 2: RESULTADO COMPILADO (BRIEFING FINAL) -->
+        <section id="result-section" class="hidden fade-in space-y-6">
+            
+            <!-- Cabeçalho do Resultado -->
+            <div class="bg-white rounded-3xl border border-sage-200 p-6 sm:p-8 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-sage-100">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-full mb-2">
+                            <i class="ph-fill ph-check-circle"></i> Briefing Concluído
+                        </span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+                            Respostas Compiladas
+                        </h2>
+                        <p class="text-sm text-slate-500 mt-1">
+                            Revise abaixo todo o conteúdo coletado para a criação do site profissional.
+                        </p>
+                    </div>
+
+                    <!-- Ações Principais -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="editAnswers()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-pencil-simple text-base"></i> Editar Respostas
+                        </button>
+                        <button type="button" onclick="downloadTxt()" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-medium transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-download-simple text-base"></i> Baixar Briefing (.txt)
+                        </button>
+                        <button type="button" onclick="copyAllBriefing()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-copy text-base"></i> Copiar Tudo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista Consolidada de Perguntas e Respostas -->
+                <div id="compiled-list" class="divide-y divide-sage-100 mt-2">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+
+            <!-- Barra de Ações Inferior no Resultado -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-sage-100/70 rounded-2xl p-4 border border-sage-200/70">
+                <p class="text-xs sm:text-sm text-slate-600 text-center sm:text-left">
+                    Pronto para enviar ao desenvolvedor ou salvar no seu documento de projeto!
+                </p>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="copyAllBriefing()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph ph-copy"></i> Copiar Tudo
+                    </button>
+                    <button type="button" onclick="downloadTxt()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-sm font-medium transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph ph-file-text"></i> Baixar .txt
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Rodapé Discreto -->
+    <footer class="max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
+        As respostas ficam salvas automaticamente neste navegador enquanto você preenche.
+    </footer>
+
+    <!-- Notificação Toast (Feedback visual sem alert) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i id="toast-icon" class="ph-fill ph-check-circle text-teal-400 text-lg"></i>
+            <span id="toast-message">Ação realizada com sucesso!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Banco de perguntas estruturado conforme solicitado para o briefing da profissional.
+         */
+        const QUESTIONS = [
+            {
+                id: 1,
+                category: "Identificação",
+                question: "Qual o seu nome completo? (e como gostaria de ser chamada profissionalmente, ex: Dra. ...)",
+                placeholder: "Ex: Mariana Oliveira Silva — Gostaria de ser chamada de Dra. Mariana Oliveira no site.",
+                hint: "Diga seu nome completo e a forma como seus pacientes costumam ou devem te chamar.",
+                rows: 2
+            },
+            {
+                id: 2,
+                category: "Atuação & Registro",
+                question: "Qual é a sua profissão e registro profissional (se aplicável)?",
+                placeholder: "Ex: Psicóloga Clínica (CRP 06/123456) ou Fisioterapeuta Pélvica (CREFITO-3/98765-F).",
+                hint: "Informe sua especialidade principal e o número do seu conselho de classe, caso utilize.",
+                rows: 2
+            },
+            {
+                id: 3,
+                category: "Serviços & Atividades",
+                question: "Me descreva quais são as atividades principais que você pode desempenhar junto a um paciente no seu ramo de atuação (não precisa se preocupar com a ordem da resposta).",
+                placeholder: "Ex: Faço avaliação inicial completa, acompanhamento terapêutico semanal, orientação familiar, reabilitação funcional...",
+                hint: "Fale livremente sobre consultas, procedimentos, avaliações, tratamentos e acompanhamentos que realiza.",
+                rows: 4
+            },
+            {
+                id: 4,
+                category: "Localização & Modalidade",
+                question: "Qual vai ser a cidade principal de atuação sua? (e se atende presencialmente, online ou ambos)",
+                placeholder: "Ex: Atendo presencialmente em Jundiaí - SP (bairro Anhangabaú) e também realizo atendimentos online para todo o Brasil.",
+                hint: "Mencione a cidade, bairro ou região de referência, e se há opção de teleatendimento/online.",
+                rows: 3
+            },
+            {
+                id: 5,
+                category: "Público & Queixas",
+                question: "Quem é o seu público-alvo principal (ex: crianças, adultos, idosos, gestantes) e quais são as principais queixas ou necessidades que levam um paciente até você?",
+                placeholder: "Ex: Atendo principalmente adultos e gestantes que buscam alívio de dores lombares, ansiedade, melhora na qualidade do sono...",
+                hint: "Pense nas dores, sintomas ou objetivos mais comuns das pessoas que procuram o seu consultório.",
+                rows: 4
+            },
+            {
+                id: 6,
+                category: "Diferenciais & Formação",
+                question: "Quais são os seus principais diferenciais, formação ou abordagem de atendimento que você gostaria de destacar no site?",
+                placeholder: "Ex: Pós-graduação na USP, 8 anos de experiência hospitalar, atendimento humanizado sem pressa, abordagem baseada em evidências...",
+                hint: "Destaque cursos relevantes, tempo de experiência, metodologia de trabalho ou o jeito como acolhe o paciente.",
+                rows: 4
+            },
+            {
+                id: 7,
+                category: "Agendamento & Identidade Visual",
+                question: "Como funciona o agendamento de consultas (WhatsApp, telefone, convênios ou particular) e quais cores ou estilo visual combinam mais com você?",
+                placeholder: "Ex: Agendamento direto pelo WhatsApp da secretária. Atendo particular e emito recibo para reembolso. Gosto de tons suaves como verde sálvia, bege e dourado claro.",
+                hint: "Informe se atende convênios ou particular, canal preferido de contato e preferências estéticas para o site.",
+                rows: 3
+            }
+        ];
+
+        // Estado da aplicação
+        const STORAGE_KEY = 'briefing_profissional_saude_v1';
+        let answers = {};
+        let currentStep = 0; // Índice 0 a 6
+        let viewMode = 'step'; // 'step' (etapa por etapa) ou 'all' (todas as perguntas)
+
+        // Estado do Reconhecimento de Voz (Web Speech API)
+        let recognition = null;
+        let isSpeechSupported = false;
+        let recordingQuestionId = null;
+        let interimTranscript = '';
+        let baseTextBeforeSpeech = '';
+
+        /**
+         * Inicializa a aplicação ao carregar a janela.
+         */
+        window.onload = function () {
+            loadSavedAnswers();
+            initSpeechRecognition();
+            renderApp();
+        };
+
+        /**
+         * Carrega respostas salvas anteriormente no localStorage para evitar perda de dados.
+         */
+        function loadSavedAnswers() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    answers = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn("Não foi possível ler o armazenamento local:", e);
+            }
+        }
+
+        /**
+         * Salva as respostas atuais no localStorage.
+         */
+        function saveAnswersToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+            } catch (e) {
+                console.warn("Não foi possível salvar no armazenamento local:", e);
+            }
+            updateProgressUI();
+        }
+
+        /**
+         * Configura a Web Speech API (SpeechRecognition / webkitSpeechRecognition) em pt-BR.
+         */
+        function initSpeechRecognition() {
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognitionAPI) {
+                isSpeechSupported = false;
+                document.getElementById('speech-unsupported-banner').classList.remove('hidden');
+                return;
+            }
+
+            isSpeechSupported = true;
+            recognition = new SpeechRecognitionAPI();
+            recognition.lang = 'pt-BR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = function () {
+                interimTranscript = '';
+                updateVoiceButtonsUI();
+            };
+
+            recognition.onresult = function (event) {
+                if (recordingQuestionId === null) return;
+
+                let finalChunk = '';
+                interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalChunk += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (finalChunk) {
+                    const needsSpace = baseTextBeforeSpeech.length > 0 && !/[\s\n]$/.test(baseTextBeforeSpeech);
+                    baseTextBeforeSpeech += (needsSpace ? ' ' : '') + finalChunk.trim();
+                    answers[recordingQuestionId] = baseTextBeforeSpeech;
+                    saveAnswersToStorage();
+                }
+
+                // Atualiza o textarea em tempo real com texto consolidado + parcial sendo falado
+                const textarea = document.getElementById(`textarea-q-${recordingQuestionId}`);
+                if (textarea) {
+                    const needsSpaceInterim = baseTextBeforeSpeech.length > 0 && interimTranscript.length > 0 && !/[\s\n]$/.test(baseTextBeforeSpeech);
+                    textarea.value = baseTextBeforeSpeech + (needsSpaceInterim ? ' ' : '') + interimTranscript;
+                    textarea.scrollTop = textarea.scrollHeight;
+                }
+
+                // Atualiza indicador de prévia ao vivo
+                const statusEl = document.getElementById(`voice-status-q-${recordingQuestionId}`);
+                if (statusEl) {
+                    statusEl.innerHTML = interimTranscript
+                        ? `<span class="text-rose-600 font-medium">Ouvindo:</span> "${escapeHtml(interimTranscript)}..."`
+                        : `<span class="text-rose-600 font-medium">Microfone ativo.</span> Pode falar naturalmente...`;
+                }
+            };
+
+            recognition.onerror = function (event) {
+                console.error("Erro no reconhecimento de voz:", event.error);
+                if (event.error === 'not-allowed') {
+                    showToast("Permissão de microfone negada. Libere o acesso no navegador.", "error");
+                } else if (event.error === 'no-speech') {
+                    // Silêncio prolongado: não exibe erro agressivo, apenas encerra suavemente
+                } else if (event.error !== 'aborted') {
+                    showToast("Não foi possível capturar o áudio. Tente novamente.", "error");
+                }
+                stopRecording();
+            };
+
+            recognition.onend = function () {
+                // Se ainda estava marcado como gravando (ex: pausa automática do navegador), finaliza estado limpo
+                if (recordingQuestionId !== null) {
+                    const finishedId = recordingQuestionId;
+                    recordingQuestionId = null;
+                    interimTranscript = '';
+                    const textarea = document.getElementById(`textarea-q-${finishedId}`);
+                    if (textarea) {
+                        textarea.value = answers[finishedId] || '';
+                    }
+                    updateVoiceButtonsUI();
+                }
+            };
+        }
+
+        /**
+         * Alterna a gravação de voz para uma pergunta específica.
+         */
+        function toggleRecording(questionId) {
+            if (!isSpeechSupported) {
+                showToast("Seu navegador não suporta transcrição por voz.", "error");
+                return;
+            }
+
+            // Se já está gravando esta mesma pergunta, para a gravação
+            if (recordingQuestionId === questionId) {
+                stopRecording();
+                showToast("Transcrição concluída! Você pode editar ou complementar.", "success");
+                return;
+            }
+
+            // Se estava gravando outra pergunta, para a anterior primeiro
+            if (recordingQuestionId !== null) {
+                stopRecording();
+            }
+
+            // Inicia gravação para a pergunta clicada
+            try {
+                recordingQuestionId = questionId;
+                const textarea = document.getElementById(`textarea-q-${questionId}`);
+                baseTextBeforeSpeech = textarea ? textarea.value : (answers[questionId] || '');
+                answers[questionId] = baseTextBeforeSpeech;
+                recognition.start();
+                updateVoiceButtonsUI();
+            } catch (e) {
+                console.error("Falha ao iniciar reconhecimento:", e);
+                recordingQuestionId = null;
+                updateVoiceButtonsUI();
+            }
+        }
+
+        /**
+         * Interrompe a gravação de voz ativa.
+         */
+        function stopRecording() {
+            const prevId = recordingQuestionId;
+            recordingQuestionId = null;
+            interimTranscript = '';
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {
+                    // Ignora se já parado
+                }
+            }
+            if (prevId !== null) {
+                const textarea = document.getElementById(`textarea-q-${prevId}`);
+                if (textarea) {
+                    textarea.value = answers[prevId] || '';
+                }
+            }
+            updateVoiceButtonsUI();
+        }
+
+        /**
+         * Atualiza a aparência visual de todos os botões de microfone e indicadores de status.
+         */
+        function updateVoiceButtonsUI() {
+            QUESTIONS.forEach(q => {
+                const btn = document.getElementById(`btn-mic-q-${q.id}`);
+                const statusBar = document.getElementById(`voice-status-q-${q.id}`);
+                const card = document.getElementById(`card-q-${q.id}`);
+                if (!btn) return;
+
+                const isRecordingThis = (recordingQuestionId === q.id);
+
+                if (isRecordingThis) {
+                    btn.className = "recording-pulse px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs sm:text-sm transition-all flex items-center gap-2 shadow-sm cursor-pointer shrink-0";
+                    btn.innerHTML = `
+                        <span class="flex items-end gap-0.5 h-4">
+                            <span class="w-1 bg-white rounded-full eq-1"></span>
+                            <span class="w-1 bg-white rounded-full eq-2"></span>
+                            <span class="w-1 bg-white rounded-full eq-3"></span>
+                        </span>
+                        <span>Gravando... (Clique para parar)</span>
+                    `;
+                    if (statusBar) {
+                        statusBar.classList.remove('hidden');
+                        statusBar.innerHTML = `<span class="text-rose-600 font-medium">Microfone ativo.</span> Fale sua resposta...`;
+                    }
+                    if (card) {
+                        card.classList.add('ring-2', 'ring-rose-200', 'border-rose-300');
+                    }
+                } else {
+                    btn.className = isSpeechSupported
+                        ? "px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 font-medium text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                        : "px-4 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs sm:text-sm flex items-center gap-2 cursor-not-allowed shrink-0";
+                    btn.innerHTML = `
+                        <i class="ph-fill ph-microphone text-base ${isSpeechSupported ? 'text-teal-700' : 'text-slate-400'}"></i>
+                        <span>Falar resposta</span>
+                    `;
+                    if (statusBar) {
+                        statusBar.classList.add('hidden');
+                    }
+                    if (card) {
+                        card.classList.remove('ring-2', 'ring-rose-200', 'border-rose-300');
+                    }
+                }
+            });
+        }
+
+        /**
+         * Alterna entre visualização 'step' (1 pergunta por vez) e 'all' (lista completa).
+         */
+        function setViewMode(mode) {
+            if (recordingQuestionId !== null) {
+                stopRecording();
+            }
+            viewMode = mode;
+
+            const btnStep = document.getElementById('btn-mode-step');
+            const btnAll = document.getElementById('btn-mode-all');
+
+            if (mode === 'step') {
+                btnStep.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-teal-800 shadow-xs flex items-center gap-1.5 cursor-pointer";
+                btnAll.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer";
+            } else {
+                btnAll.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-teal-800 shadow-xs flex items-center gap-1.5 cursor-pointer";
+                btnStep.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer";
+            }
+
+            renderApp();
+        }
+
+        /**
+         * Renderiza o formulário (etapa atual ou todas as perguntas) e a barra de navegação.
+         */
+        function renderApp() {
+            const container = document.getElementById('questions-container');
+            const navFooter = document.getElementById('navigation-footer');
+
+            const questionsToRender = viewMode === 'step' ? [QUESTIONS[currentStep]] : QUESTIONS;
+
+            container.innerHTML = questionsToRender.map(q => createQuestionCardHTML(q)).join('');
+
+            // Vincula eventos de digitação em cada textarea
+            questionsToRender.forEach(q => {
+                const textarea = document.getElementById(`textarea-q-${q.id}`);
+                if (textarea) {
+                    textarea.addEventListener('input', (e) => {
+                        answers[q.id] = e.target.value;
+                        if (recordingQuestionId === q.id) {
+                            baseTextBeforeSpeech = e.target.value;
+                        }
+                        saveAnswersToStorage();
+                    });
+                }
+            });
+
+            // Renderiza botões de navegação
+            if (viewMode === 'step') {
+                const isFirst = currentStep === 0;
+                const isLast = currentStep === QUESTIONS.length - 1;
+
+                // Indicadores de bolinhas/etapas clicáveis
+                const stepDots = QUESTIONS.map((q, idx) => {
+                    const hasAnswer = (answers[q.id] || '').trim().length > 0;
+                    const isCurrent = idx === currentStep;
+                    let dotClass = "w-8 h-8 rounded-full text-xs font-semibold transition-all flex items-center justify-center cursor-pointer ";
+                    if (isCurrent) {
+                        dotClass += "bg-teal-700 text-white ring-4 ring-teal-100";
+                    } else if (hasAnswer) {
+                        dotClass += "bg-teal-100 text-teal-800 hover:bg-teal-200";
+                    } else {
+                        dotClass += "bg-white border border-slate-200 text-slate-500 hover:bg-slate-50";
+                    }
+                    return `<button type="button" onclick="goToStep(${idx})" class="${dotClass}" title="Pergunta ${q.id}">${q.id}</button>`;
+                }).join('');
+
+                navFooter.innerHTML = `
+                    <button type="button" onclick="prevStep()" ${isFirst ? 'disabled' : ''} class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm transition-all flex items-center justify-center gap-2 ${isFirst ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-50 cursor-pointer'}">
+                        <i class="ph ph-arrow-left"></i> Anterior
+                    </button>
+
+                    <div class="flex items-center gap-1.5 flex-wrap justify-center">
+                        ${stepDots}
+                    </div>
+
+                    ${isLast ? `
+                        <button type="button" onclick="compileBriefing()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="ph-fill ph-check-circle text-lg"></i> Compilar Respostas
+                        </button>
+                    ` : `
+                        <button type="button" onclick="nextStep()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            Próxima Pergunta <i class="ph ph-arrow-right"></i>
+                        </button>
+                    `}
+                `;
+            } else {
+                navFooter.innerHTML = `
+                    <button type="button" onclick="clearAllConfirm()" class="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph ph-trash"></i> Limpar Campos
+                    </button>
+                    <button type="button" onclick="compileBriefing()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm sm:text-base shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph-fill ph-check-circle text-lg"></i> Compilar Respostas
+                    </button>
+                `;
+            }
+
+            updateProgressUI();
+            updateVoiceButtonsUI();
+        }
+
+        /**
+         * Gera o HTML de um cartão individual de pergunta com campo de texto e botão de microfone.
+         */
+        function createQuestionCardHTML(q) {
+            const currentVal = answers[q.id] || '';
+            const hasVal = currentVal.trim().length > 0;
+
+            return `
+                <article id="card-q-${q.id}" class="fade-in bg-white rounded-3xl border border-sage-200/90 p-5 sm:p-7 shadow-xs transition-all">
+                    <!-- Cabeçalho da Pergunta -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-xs">
+                                Pergunta ${q.id} de ${QUESTIONS.length}
+                            </span>
+                            <span class="text-xs font-medium text-slate-400">
+                                • ${q.category}
+                            </span>
+                        </div>
+                        ${hasVal ? `
+                            <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                                <i class="ph-fill ph-check"></i> Preenchida
+                            </span>
+                        ` : ''}
+                    </div>
+
+                    <!-- Texto da Pergunta -->
+                    <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-2">
+                        ${escapeHtml(q.question)}
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mb-4">
+                        ${escapeHtml(q.hint)}
+                    </p>
+
+                    <!-- Barra de Ação de Voz -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <button type="button" id="btn-mic-q-${q.id}" onclick="toggleRecording(${q.id})" ${!isSpeechSupported ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 font-medium text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph-fill ph-microphone text-base text-teal-700"></i>
+                            <span>Falar resposta</span>
+                        </button>
+
+                        ${hasVal ? `
+                            <button type="button" onclick="clearSingleAnswer(${q.id})" class="text-xs text-slate-400 hover:text-rose-600 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-50 cursor-pointer">
+                                <i class="ph ph-eraser"></i> Limpar resposta
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <!-- Feedback em tempo real durante gravação -->
+                    <div id="voice-status-q-${q.id}" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-rose-50/80 border border-rose-200/80 text-xs text-slate-700">
+                    </div>
+
+                    <!-- Campo de Texto Editável -->
+                    <div class="relative">
+                        <textarea
+                            id="textarea-q-${q.id}"
+                            rows="${q.rows}"
+                            placeholder="${escapeHtml(q.placeholder)}"
+                            class="w-full rounded-2xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 p-4 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 transition-all outline-none resize-y leading-relaxed"
+                        >${escapeHtml(currentVal)}</textarea>
+                    </div>
+                </article>
+            `;
+        }
+
+        /**
+         * Atualiza a barra de progresso superior e o contador de perguntas respondidas.
+         */
+        function updateProgressUI() {
+            const answeredCount = QUESTIONS.filter(q => (answers[q.id] || '').trim().length > 0).length;
+            const countEl = document.getElementById('answered-count');
+            if (countEl) countEl.textContent = answeredCount;
+
+            const progressBar = document.getElementById('progress-bar');
+            if (progressBar) {
+                if (viewMode === 'step') {
+                    const stepPercent = ((currentStep + 1) / QUESTIONS.length) * 100;
+                    progressBar.style.width = `${stepPercent}%`;
+                } else {
+                    const answeredPercent = Math.max(10, (answeredCount / QUESTIONS.length) * 100);
+                    progressBar.style.width = `${answeredPercent}%`;
+                }
+            }
+        }
+
+        /**
+         * Navegação entre etapas.
+         */
+        function nextStep() {
+            if (recordingQuestionId !== null) stopRecording();
+            if (currentStep < QUESTIONS.length - 1) {
+                currentStep++;
+                renderApp();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function prevStep() {
+            if (recordingQuestionId !== null) stopRecording();
+            if (currentStep > 0) {
+                currentStep--;
+                renderApp();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function goToStep(index) {
+            if (recordingQuestionId !== null) stopRecording();
+            currentStep = index;
+            renderApp();
+        }
+
+        /**
+         * Limpa a resposta de uma pergunta específica.
+         */
+        function clearSingleAnswer(questionId) {
+            if (recordingQuestionId === questionId) stopRecording();
+            answers[questionId] = '';
+            saveAnswersToStorage();
+            renderApp();
+            showToast("Resposta limpa.", "success");
+        }
+
+        /**
+         * Limpa todas as respostas (sem usar window.confirm).
+         */
+        let clearConfirmTimeout = null;
+        function clearAllConfirm() {
+            const btn = event.currentTarget;
+            if (btn.dataset.confirming !== 'true') {
+                btn.dataset.confirming = 'true';
+                btn.innerHTML = `<i class="ph-fill ph-warning"></i> Clique novamente para confirmar`;
+                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+                clearConfirmTimeout = setTimeout(() => {
+                    btn.dataset.confirming = 'false';
+                    btn.innerHTML = `<i class="ph ph-trash"></i> Limpar Campos`;
+                    btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+                }, 3500);
+                return;
+            }
+
+            clearTimeout(clearConfirmTimeout);
+            if (recordingQuestionId !== null) stopRecording();
+            answers = {};
+            saveAnswersToStorage();
+            renderApp();
+            showToast("Todos os campos foram limpos.", "success");
+        }
+
+        /**
+         * Compila todas as respostas e exibe a tela de resultado final.
+         */
+        function compileBriefing() {
+            if (recordingQuestionId !== null) {
+                stopRecording();
+            }
+
+            const compiledList = document.getElementById('compiled-list');
+            compiledList.innerHTML = QUESTIONS.map(q => {
+                const rawAnswer = (answers[q.id] || '').trim();
+                const displayAnswer = rawAnswer
+                    ? escapeHtml(rawAnswer).replace(/\n/g, '<br>')
+                    : '<span class="italic text-slate-400">Não respondida</span>';
+
+                return `
+                    <div class="py-5 first:pt-4 last:pb-2">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
+                                ${q.id}. ${escapeHtml(q.category)}
+                            </span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                            ${escapeHtml(q.question)}
+                        </h3>
+                        <div class="bg-sage-50/70 rounded-2xl p-4 border border-sage-200/60 text-sm sm:text-base text-slate-700 leading-relaxed">
+                            ${displayAnswer}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Alterna visibilidade das seções
+            document.getElementById('interview-section').classList.add('hidden');
+            document.getElementById('view-toggle-container').classList.add('hidden');
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('result-section').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Volta para a tela de edição das respostas.
+         */
+        function editAnswers() {
+            document.getElementById('result-section').classList.add('hidden');
+            document.getElementById('interview-section').classList.remove('hidden');
+            document.getElementById('view-toggle-container').classList.remove('hidden');
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Gera o texto formatado completo do briefing para cópia ou download.
+         */
+        function generatePlainTextBriefing() {
+            const dateStr = new Date().toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            let lines = [
+                "====================================================",
+                "BRIEFING DE CRIAÇÃO DE SITE PROFISSIONAL",
+                `Data de compilação: ${dateStr}`,
+                "====================================================",
+                ""
+            ];
+
+            QUESTIONS.forEach(q => {
+                const ans = (answers[q.id] || '').trim() || "(Não respondida)";
+                lines.push(`${q.id}. ${q.question}`);
+                lines.push(`Resposta: ${ans}`);
+                lines.push("");
+                lines.push("----------------------------------------------------");
+                lines.push("");
+            });
+
+            return lines.join("\n");
+        }
+
+        /**
+         * Copia todo o briefing formatado para a área de transferência (usando execCommand como fallback seguro).
+         */
+        function copyAllBriefing() {
+            const text = generatePlainTextBriefing();
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast("Briefing completo copiado para a área de transferência!", "success");
+                } else {
+                    showToast("Não foi possível copiar automaticamente.", "error");
+                }
+            } catch (err) {
+                showToast("Erro ao copiar o texto.", "error");
+            }
+
+            document.body.removeChild(tempTextarea);
+        }
+
+        /**
+         * Faz o download do briefing compilado como um arquivo .txt.
+         */
+        function downloadTxt() {
+            const text = generatePlainTextBriefing();
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            // Tenta extrair o nome da profissional da Pergunta 1 para nomear o arquivo
+            const rawName = (answers[1] || '').trim().split(/[\n\-\—]/)[0].trim();
+            const cleanSlug = rawName
+                ? rawName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30)
+                : "profissional";
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `briefing_site_${cleanSlug || 'profissional'}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("Arquivo .txt baixado com sucesso!", "success");
+        }
+
+        /**
+         * Exibe notificação toast discreta na tela.
+         */
+        let toastTimer = null;
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (type === 'error') {
+                iconEl.className = "ph-fill ph-warning-circle text-rose-400 text-lg";
+            } else {
+                iconEl.className = "ph-fill ph-check-circle text-teal-400 text-lg";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3200);
+        }
+
+        /**
+         * Escapa caracteres HTML para evitar injeção ao renderizar textos.
+         */
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
