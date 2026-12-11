@@ -93,8 +93,19 @@ window.QUESTIONS = [
             hint: "Pode citar o endereço de um site, descrever cores, formas ou sensações que o visual deve passar.",
             rows: 4
         }
+    },
+    {
+        id: 11,
+        category: "Referências Visuais",
+        question: "Existe algum site que você acha bonito ou que te agrada visualmente? Qual é o endereço e o que você gosta nele?",
+        placeholder: "Ex: Gosto do site www.exemplo.com.br, pelas cores suaves, fotos grandes e por ser fácil de navegar no celular. Ou: Não tenho nenhum em mente.",
+        hint: "Pode ser de qualquer área, não precisa ser da saúde. Endereços costumam sair melhor digitados do que falados.",
+        rows: 3
     }
 ];
+
+// Número exibido para o cliente (1, 2, 3...), independente do código interno (id)
+window.QUESTIONS.forEach((q, i) => { q.num = i + 1; });
 
 /**
  * Todos os campos de texto que aceitam voz (perguntas + perguntas de acompanhamento).
