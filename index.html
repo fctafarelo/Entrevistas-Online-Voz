@@ -106,8 +106,8 @@
         <section id="auth-section" class="hidden fade-in">
             <div class="max-w-md mx-auto">
                 <div class="text-center mb-6">
-                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Bem-vinda ao seu portal</h2>
-                    <p class="text-sm text-slate-500 mt-2">Entre ou crie sua conta para responder à entrevista que vai dar forma ao seu site.</p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Bem-vinda ao portal</h2>
+                    <p class="text-sm text-slate-500 mt-2">Entre com seu e-mail e senha. Primeira vez? Crie sua conta para responder à entrevista que vai dar forma ao seu site.</p>
                 </div>
 
                 <div class="bg-white rounded-3xl border border-sage-200 shadow-sm p-6 sm:p-7">
@@ -131,6 +131,9 @@
                         <button type="submit" id="btn-login" class="w-full px-5 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                             <i class="ph ph-sign-in text-lg"></i> Entrar
                         </button>
+                        <p class="text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+                            <i class="ph ph-shield-check"></i> Entrada única para clientes e administrador
+                        </p>
                     </form>
 
                     <!-- Criar conta -->
@@ -162,12 +165,6 @@
                         </button>
                     </form>
                 </div>
-
-                <p class="text-center mt-6">
-                    <a href="admin.html" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700 transition-colors">
-                        <i class="ph ph-shield-check"></i> Área administrativa
-                    </a>
-                </p>
             </div>
         </section>
 
@@ -217,11 +214,22 @@
         </section>
     </main>
 
-    <footer id="app-footer" class="hidden max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
+    <!-- Status de salvamento (só para cliente logado) -->
+    <div id="app-footer" class="hidden max-w-4xl mx-auto w-full px-4 sm:px-6 pb-4 text-center text-xs text-slate-400">
         <p>Suas respostas são salvas automaticamente enquanto você preenche.</p>
         <p id="sync-status" class="mt-1.5 inline-flex items-center gap-1.5 text-slate-400">
             <i class="ph ph-cloud"></i> <span>Conectado</span>
         </p>
+    </div>
+
+    <!-- Rodapé fixo do site (sempre visível) -->
+    <footer class="border-t border-sage-200/80 bg-white mt-auto">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p class="text-xs text-slate-400">© <span id="footer-year"></span> Portal de Entrevistas • Criação de Sites Profissionais</p>
+            <a href="admin.html" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-700 text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5">
+                <i class="ph ph-shield-check text-base"></i> Área Admin
+            </a>
+        </div>
     </footer>
 
     <!-- MODAL: entrevista salva → avisar no WhatsApp -->
@@ -281,6 +289,7 @@
         // INICIALIZAÇÃO E AUTENTICAÇÃO
         // =====================================================
         window.addEventListener('load', async () => {
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
             initSpeechRecognition();
             document.getElementById('speech-unsupported-banner').classList.add('hidden');
 
@@ -438,6 +447,13 @@
             portalLoadedFor = user.id;
             currentUser = user;
             showOnly('loading-section');
+
+            // Administrador vai direto para o painel
+            const { data: isAdmin } = await sb.rpc('is_admin');
+            if (isAdmin === true) {
+                window.location.replace('admin.html');
+                return;
+            }
 
             const [perfilRes, entrevistaRes] = await Promise.all([
                 sb.from('perfis').select('nome, email, whatsapp').eq('id', user.id).maybeSingle(),
