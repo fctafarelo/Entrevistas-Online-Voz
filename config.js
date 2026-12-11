@@ -68,8 +68,63 @@ window.QUESTIONS = [
         placeholder: "Ex: Agendamento direto pelo WhatsApp da secretária. Atendo particular e emito recibo para reembolso. Gosto de tons suaves como verde sálvia, bege e dourado claro.",
         hint: "Informe se atende convênios ou particular, canal preferido de contato e preferências estéticas para o site.",
         rows: 3
+    },
+    {
+        id: 8,
+        category: "Redes Sociais",
+        question: "Você já tem alguma rede social onde divulga o seu trabalho (Instagram, Facebook, LinkedIn, TikTok…)? Se sim, qual é o endereço (URL) ou @ dela?",
+        placeholder: "Ex: Sim, Instagram @dra.marianaoliveira (https://instagram.com/dra.marianaoliveira). Ou: Ainda não tenho.",
+        hint: "Se tiver mais de uma, informe todas. Endereços e @ costumam sair melhor digitados do que falados.",
+        rows: 3
+    },
+    {
+        id: 9,
+        category: "Logomarca",
+        type: "choice",
+        question: "Você já tem uma logomarca para o seu consultório ou empresa?",
+        hint: "Escolha uma opção.",
+        options: ["Sim", "Não"],
+        yesNote: "Ótimo! Depois é só enviar o arquivo da logomarca pelo WhatsApp.",
+        followUp: {
+            id: 10,
+            when: "Não",
+            question: "Sem problema! Descreva o estilo visual que você gostaria, ou dê o exemplo de um site cujo visual te agrada.",
+            placeholder: "Ex: Gosto de sites limpos, com bastante espaço em branco e fotos claras, como o site www.exemplo.com.br. Prefiro algo acolhedor e elegante, nada muito colorido.",
+            hint: "Pode citar o endereço de um site, descrever cores, formas ou sensações que o visual deve passar.",
+            rows: 4
+        }
     }
 ];
+
+/**
+ * Todos os campos de texto que aceitam voz (perguntas + perguntas de acompanhamento).
+ */
+window.VOICE_FIELDS = window.QUESTIONS
+    .filter(q => q.type !== 'choice')
+    .concat(window.QUESTIONS.filter(q => q.followUp).map(q => q.followUp));
+
+/**
+ * Uma pergunta está respondida? (escolha marcada ou texto preenchido)
+ */
+window.isAnswered = function (q, respostas) {
+    const v = (respostas || {})[q.id];
+    return typeof v === 'string' && v.trim().length > 0;
+};
+
+/**
+ * Monta a lista de perguntas e respostas para revisão, painel admin e .txt.
+ * Cada item: { q, answer, sub: [{ question, answer }] }
+ */
+window.answerEntries = function (respostas) {
+    const r = respostas || {};
+    return window.QUESTIONS.map(q => {
+        const item = { q, answer: (r[q.id] || '').trim(), sub: [] };
+        if (q.followUp && item.answer === q.followUp.when) {
+            item.sub.push({ question: q.followUp.question, answer: (r[q.followUp.id] || '').trim() });
+        }
+        return item;
+    });
+};
 
 /**
  * Funções utilitárias compartilhadas.
