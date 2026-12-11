@@ -181,6 +181,7 @@ window.traduzErroAuth = function (error) {
     if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
     if (/invalid email|unable to validate email/i.test(msg)) return 'Este e-mail não parece válido.';
     if (/failed to fetch|network/i.test(msg)) return 'Sem conexão. Verifique a internet e tente novamente.';
+    if (/error sending (recovery|confirmation|magic link|invite)? ?email|error sending/i.test(msg)) return 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos ou fale com o Fabiano pelo WhatsApp.';
     if (/not authorized|email address not authorized/i.test(msg)) return 'Não foi possível enviar o e-mail para este endereço agora. Fale com o Fabiano pelo WhatsApp.';
     if (/different from the old|same_password|should be different/i.test(msg)) return 'A nova senha precisa ser diferente da anterior.';
     if (/auth session missing|session.*expired|jwt expired/i.test(msg)) return 'O link expirou. Volte ao login e clique em "Esqueci minha senha" de novo.';
