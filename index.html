@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="config.js"></script>
+    <script src="config.js?v=2026-12-11-3"></script>
 
     <script>
         tailwind.config = {
@@ -118,7 +118,13 @@
         <!-- CARREGANDO -->
         <section id="loading-section" class="py-24 flex flex-col items-center justify-center text-slate-500 gap-3">
             <i class="ph ph-circle-notch animate-spin text-3xl text-teal-700"></i>
-            <p class="text-sm">Carregando…</p>
+            <p id="loading-text" class="text-sm">Carregando…</p>
+            <div id="loading-error" class="hidden max-w-sm text-center mt-2">
+                <p class="text-sm text-slate-600">Não foi possível abrir o portal. Provavelmente uma versão antiga ficou guardada no navegador.</p>
+                <button type="button" onclick="hardReload()" class="mt-4 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
+                    <i class="ph ph-arrows-clockwise"></i> Recarregar página
+                </button>
+            </div>
         </section>
 
         <!-- LOGIN / CADASTRO -->
@@ -363,23 +369,26 @@
                 <i class="ph ph-arrow-left"></i> Voltar para a lista
             </button>
             <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-slate-100">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div>
                         <span id="adm-detail-badge"></span>
                         <h2 id="adm-detail-title" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-2"></h2>
                         <div id="adm-detail-meta" class="text-sm text-slate-500 mt-2 space-y-1"></div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <button type="button" onclick="admDownloadTxt()" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-medium transition-all flex items-center gap-2 cursor-pointer">
-                            <i class="ph ph-download-simple"></i> Baixar .txt
+                        <button type="button" onclick="admCopyAll()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-copy"></i> Copiar texto
                         </button>
-                        <button type="button" onclick="admCopyAll()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer">
-                            <i class="ph ph-copy"></i> Copiar tudo
+                        <button type="button" onclick="admDownloadPdf()" class="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-file-pdf"></i> Baixar PDF
                         </button>
                     </div>
                 </div>
-                <div id="adm-detail-list" class="divide-y divide-slate-100 mt-2"></div>
             </div>
+            <p class="text-xs text-slate-400 flex items-center gap-1.5 px-1">
+                <i class="ph ph-lock-simple"></i> Visualização somente leitura, do jeito que o cliente preencheu.
+            </p>
+            <div id="adm-detail-list" class="space-y-5"></div>
         </section>
     </main>
 
@@ -429,6 +438,33 @@
     </div>
 
     <script>
+        // Se algo falhar enquanto o portal abre, mostra aviso com botão em vez de girar para sempre
+        function showLoadingError(err) {
+            console.error('Falha ao abrir o portal:', err);
+            const sec = document.getElementById('loading-section');
+            if (!sec || sec.classList.contains('hidden')) return;
+            const icon = sec.querySelector('.ph-circle-notch');
+            if (icon) icon.classList.add('hidden');
+            document.getElementById('loading-text').classList.add('hidden');
+            document.getElementById('loading-error').classList.remove('hidden');
+        }
+        window.addEventListener('error', e => showLoadingError(e.error || e.message));
+        window.addEventListener('unhandledrejection', e => showLoadingError(e.reason));
+        function hardReload() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('r', Date.now());
+            window.location.replace(url.toString());
+        }
+        // config.js desatualizado em cache: recarrega uma vez buscando a versão nova
+        if (typeof window.answerEntries !== 'function' || !window.VOICE_FIELDS) {
+            if (!sessionStorage.getItem('portal_reload_once')) {
+                sessionStorage.setItem('portal_reload_once', '1');
+                hardReload();
+            }
+        } else {
+            sessionStorage.removeItem('portal_reload_once');
+        }
+
         const QUESTIONS = window.QUESTIONS;
         const CFG = window.APP_CONFIG;
         const escapeHtml = window.escapeHtml;
@@ -491,6 +527,9 @@
             });
 
             const { data } = await sb.auth.getSession();
+            if (URL_PARAMS.has('r') && !recoveryInProgress) {
+                history.replaceState(null, '', window.location.pathname + window.location.hash);
+            }
 
             // Chegou pelo link "criar nova senha" do e-mail
             if (recoveryInProgress) {
@@ -1652,11 +1691,19 @@
                 } else {
                     const done = e.status === 'concluido';
                     entrevistaCell = `
-                        <button type="button" onclick="admOpenInterview('${c.id}')" class="text-left px-3.5 py-2 rounded-xl ${done ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200'} text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 cursor-pointer">
-                            <i class="ph-fill ${done ? 'ph-file-text' : 'ph-hourglass-medium'}"></i>
-                            <span>${escapeHtml(admInterviewTitle(c))}</span>
-                        </button>
-                        ${done ? '' : '<div class="text-[11px] text-amber-700 mt-1">Em andamento</div>'}`;
+                        <div class="font-semibold text-slate-800 text-xs sm:text-sm mb-2 flex items-center gap-1.5">
+                            <i class="ph-fill ${done ? 'ph-file-text text-teal-700' : 'ph-hourglass-medium text-amber-600'}"></i>
+                            ${escapeHtml(admInterviewTitle(c))}
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="admOpenInterview('${c.id}')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="ph ph-eye"></i> Ver respostas
+                            </button>
+                            <button type="button" onclick="admDownloadPdf('${c.id}')" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="ph ph-file-pdf"></i> PDF
+                            </button>
+                        </div>
+                        ${done ? '' : '<div class="text-[11px] text-amber-700 mt-1.5">Em andamento</div>'}`;
                     dataCell = done
                         ? `<span class="font-medium text-slate-800">${escapeHtml(window.formatDateTime(e.concluido_em))}</span><div class="text-[11px] text-slate-400">salva</div>`
                         : `<span class="text-slate-600">${escapeHtml(window.formatDateTime(e.atualizado_em))}</span><div class="text-[11px] text-slate-400">última edição</div>`;
@@ -1691,10 +1738,204 @@
                 <p><i class="ph ph-calendar-blank"></i> ${done ? 'Salva em ' + escapeHtml(window.formatDateTime(e.concluido_em)) : 'Última edição em ' + escapeHtml(window.formatDateTime(e.atualizado_em))}</p>`;
 
             const respostas = e.respostas || {};
-            document.getElementById('adm-detail-list').innerHTML = answerBlocksHTML(respostas, 'bg-slate-50 border border-slate-200');
+            document.getElementById('adm-detail-list').innerHTML = readOnlyCardsHTML(respostas);
 
             showOnly('admin-detail-section');
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Cartões iguais aos do formulário do cliente, mas sem edição.
+         */
+        function readOnlyCardsHTML(respostas) {
+            const r = respostas || {};
+            const box = (text) => text
+                ? `<div class="w-full rounded-2xl border border-sage-200 bg-sage-50/60 p-4 text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(text)}</div>`
+                : `<div class="w-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm italic text-slate-400">Não respondida</div>`;
+
+            return QUESTIONS.map(q => {
+                const answer = (r[q.id] || '').trim();
+                let body;
+                if (q.type === 'choice') {
+                    const pills = q.options.map(opt => {
+                        const sel = answer === opt;
+                        const icon = opt === 'Sim' ? 'ph-check-circle' : (opt === 'Não' ? 'ph-x-circle' : 'ph-circle');
+                        return `<span class="flex-1 sm:flex-none sm:min-w-[140px] px-5 py-3 rounded-2xl border-2 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 select-none ${sel
+                            ? 'border-teal-600 bg-teal-50 text-teal-800'
+                            : 'border-slate-200 bg-white text-slate-300'}"><i class="${sel ? 'ph-fill' : 'ph'} ${icon} text-xl"></i> ${escapeHtml(opt)}</span>`;
+                    }).join('');
+                    body = `<div class="flex gap-3">${pills}</div>`;
+                    if (!answer) body += `<p class="text-xs italic text-slate-400 mt-2">Nenhuma opção escolhida</p>`;
+                    if (q.followUp && answer === q.followUp.when) {
+                        body += `
+                            <div class="mt-5 pt-5 border-t border-slate-100">
+                                <h3 class="font-display text-base sm:text-lg font-bold text-slate-900 leading-snug mb-3">${escapeHtml(q.followUp.question)}</h3>
+                                ${box((r[q.followUp.id] || '').trim())}
+                            </div>`;
+                    }
+                } else {
+                    body = box(answer);
+                }
+                const filled = window.isAnswered(q, r);
+                return `
+                    <article class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-xs">Pergunta ${q.id} de ${QUESTIONS.length}</span>
+                                <span class="text-xs font-medium text-slate-400">• ${escapeHtml(q.category)}</span>
+                            </div>
+                            ${filled
+                                ? '<span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full"><i class="ph-fill ph-check"></i> Preenchida</span>'
+                                : '<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">Em branco</span>'}
+                        </div>
+                        <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-4">${escapeHtml(q.question)}</h2>
+                        ${body}
+                    </article>`;
+            }).join('');
+        }
+
+        /**
+         * Gera o PDF da entrevista (texto real, pesquisável) com jsPDF.
+         */
+        function buildInterviewPdf(jsPDF, c) {
+            const e = c.entrevista || {};
+            const done = e.status === 'concluido';
+            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+            doc.setLineHeightFactor(1.35);
+            const LH = pt => pt * 1.35 * 0.3528; // altura de linha em mm
+            const W = 210, H = 297, M = 18, CW = W - 2 * M;
+            const TEAL = [15, 118, 110], DARK = [15, 23, 42], MUTED = [100, 116, 139], BOX = [244, 247, 246], LINE = [198, 215, 209];
+
+            // Fontes padrão do PDF só têm caracteres latinos: remove emojis e símbolos raros
+            const clean = s => String(s || '')
+                .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+                .replace(/[–—]/g, '-').replace(/…/g, '...').replace(/•/g, '-')
+                .replace(/[^\n\r\t\x20-\x7E -ÿ]/g, '');
+
+            let y = 0;
+            const header = () => {
+                doc.setFillColor(...TEAL);
+                doc.rect(0, 0, W, 30, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(16);
+                doc.text(clean(admInterviewTitle(c)), M, 14);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.text('Briefing para criação do site profissional', M, 21);
+                y = 40;
+            };
+            const newPage = () => { doc.addPage(); y = 20; };
+            const ensure = h => { if (y + h > H - 18) newPage(); };
+
+            header();
+
+            // Dados do cliente
+            doc.setFontSize(9.5);
+            const meta = [
+                ['Cliente', c.nome],
+                ['E-mail', c.email],
+                ['WhatsApp', window.formatWhatsapp(c.whatsapp) || '-'],
+                [done ? 'Salva em' : 'Situação', done ? window.formatDateTime(e.concluido_em) : 'Em andamento (última edição ' + window.formatDateTime(e.atualizado_em) + ')']
+            ];
+            meta.forEach(([k, v]) => {
+                doc.setFont('helvetica', 'bold'); doc.setTextColor(...MUTED); doc.text(k + ':', M, y);
+                doc.setFont('helvetica', 'normal'); doc.setTextColor(...DARK); doc.text(clean(v), M + 24, y);
+                y += 5.5;
+            });
+            y += 3;
+            doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, y, W - M, y);
+            y += 8;
+
+            // Caixa de resposta que pode atravessar páginas
+            const answerBox = (text) => {
+                const empty = !text;
+                doc.setFont('helvetica', empty ? 'italic' : 'normal');
+                doc.setFontSize(10.5);
+                const lines = doc.splitTextToSize(clean(empty ? 'Não respondida' : text), CW - 8);
+                const lh = LH(10.5);
+                let i = 0;
+                while (i < lines.length) {
+                    ensure(lh + 7);
+                    const fit = Math.max(1, Math.floor((H - 18 - y - 6) / lh));
+                    const chunk = lines.slice(i, i + fit);
+                    const boxH = chunk.length * lh + 4.5;
+                    doc.setFillColor(...BOX); doc.setDrawColor(...LINE);
+                    doc.roundedRect(M, y, CW, boxH, 2, 2, 'FD');
+                    doc.setTextColor(...(empty ? MUTED : DARK));
+                    doc.text(chunk, M + 4, y + 6);
+                    y += boxH;
+                    i += chunk.length;
+                    if (i < lines.length) newPage();
+                }
+                y += 4;
+            };
+
+            window.answerEntries(e.respostas).forEach(({ q, answer, sub }) => {
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+                const qLines = doc.splitTextToSize(clean(q.question), CW);
+                ensure(6 + qLines.length * LH(11) + 14 + (sub.length ? 32 : 0));
+                doc.setFontSize(8); doc.setTextColor(...TEAL);
+                doc.text(clean(`${q.id}. ${q.category}`.toUpperCase()), M, y);
+                y += 5;
+                doc.setFontSize(11); doc.setTextColor(...DARK);
+                doc.text(qLines, M, y);
+                y += qLines.length * LH(11) + 1.5;
+                answerBox(answer);
+                sub.forEach(s => {
+                    doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+                    const sLines = doc.splitTextToSize(clean(s.question), CW - 4);
+                    ensure(sLines.length * LH(10) + 14);
+                    doc.setDrawColor(...TEAL); doc.setLineWidth(0.6);
+                    doc.line(M, y - 3.5, M, y - 3.5 + sLines.length * LH(10));
+                    doc.setTextColor(...DARK);
+                    doc.text(sLines, M + 4, y);
+                    y += sLines.length * LH(10) + 1.5;
+                    answerBox(s.answer);
+                });
+                y += 4;
+            });
+
+            // Rodapé com numeração
+            const total = doc.getNumberOfPages();
+            for (let p = 1; p <= total; p++) {
+                doc.setPage(p);
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+                doc.text(clean(`Gerado em ${window.formatDateTime(new Date().toISOString())}`), M, H - 9);
+                doc.text(`Página ${p} de ${total}`, W - M, H - 9, { align: 'right' });
+            }
+            return doc;
+        }
+
+        function loadScriptOnce(src) {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[data-src="${src}"]`)) return resolve();
+                const s = document.createElement('script');
+                s.src = src; s.dataset.src = src;
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Falha ao carregar ' + src));
+                document.head.appendChild(s);
+            });
+        }
+
+        async function admDownloadPdf(clientId) {
+            const c = admClients.find(x => x.id === (clientId || (admCurrentClient && admCurrentClient.id)));
+            if (!c || !c.entrevista) return;
+            showToast('Gerando PDF…', 'success');
+            try {
+                if (!window.jspdf) await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+                const doc = buildInterviewPdf(window.jspdf.jsPDF, c);
+                doc.save(`entrevista_${admSlug(c.nome)}.pdf`);
+                showToast('PDF baixado!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Não foi possível gerar o PDF. Tente de novo.', 'error');
+            }
+        }
+
+        function admSlug(nome) {
+            return (nome || 'cliente').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'cliente';
         }
 
         function admBackToList() {
