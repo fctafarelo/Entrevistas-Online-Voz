@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <!-- Phosphor Icons para ícones limpos e modernos -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Supabase (banco de dados das respostas) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
         tailwind.config = {
@@ -220,7 +222,15 @@
 
     <!-- Rodapé Discreto -->
     <footer class="max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
-        As respostas ficam salvas automaticamente neste navegador enquanto você preenche.
+        <p>As respostas são salvas automaticamente enquanto você preenche.</p>
+        <p id="sync-status" class="mt-1.5 inline-flex items-center gap-1.5 text-slate-400">
+            <i class="ph ph-cloud"></i> <span>Conectando…</span>
+        </p>
+        <p class="mt-2">
+            <button type="button" onclick="copyResumeLink()" class="text-teal-700 hover:text-teal-900 underline underline-offset-2 cursor-pointer">
+                Copiar link para continuar em outro aparelho
+            </button>
+        </p>
     </footer>
 
     <!-- Notificação Toast (Feedback visual sem alert) -->
@@ -294,6 +304,28 @@
             }
         ];
 
+        // =========================================================
+        // CONFIGURAÇÃO DO SUPABASE (projeto "Entrevistas Online Voz")
+        // Chave publicável: pode ficar no site. Nunca use a secret aqui.
+        // =========================================================
+        const SUPABASE_URL = 'https://yhodsxuopclpirpklmsv.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_8W4WM5SXWOiYz6L82Z8GWw_sxnHYDJA';
+
+        let supabaseClient = null;
+        try {
+            if (window.supabase && !SUPABASE_KEY.startsWith('COLE_AQUI')) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            }
+        } catch (e) {
+            console.warn('Supabase indisponível:', e);
+        }
+
+        // Identificador único desta entrevista (fica no navegador e no link de retomada)
+        const BRIEFING_ID_KEY = 'briefing_profissional_saude_id';
+        let briefingId = null;
+        let cloudSaveTimer = null;
+        let cloudSaveInFlight = Promise.resolve();
+
         // Estado da aplicação
         const STORAGE_KEY = 'briefing_profissional_saude_v1';
         let answers = {};
@@ -310,11 +342,132 @@
         /**
          * Inicializa a aplicação ao carregar a janela.
          */
-        window.onload = function () {
+        window.onload = async function () {
             loadSavedAnswers();
+            initBriefingId();
             initSpeechRecognition();
             renderApp();
+            await loadFromCloudIfLinked();
         };
+
+        /**
+         * Define o id da entrevista: vem do link (?b=...), do navegador, ou é criado agora.
+         */
+        function initBriefingId() {
+            const fromUrl = new URLSearchParams(window.location.search).get('b');
+            const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            let stored = null;
+            try { stored = localStorage.getItem(BRIEFING_ID_KEY); } catch (e) {}
+
+            if (fromUrl && uuidRe.test(fromUrl)) {
+                briefingId = fromUrl;
+            } else if (stored && uuidRe.test(stored)) {
+                briefingId = stored;
+            } else {
+                briefingId = (crypto.randomUUID ? crypto.randomUUID() :
+                    'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                        const r = Math.random() * 16 | 0;
+                        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                    }));
+            }
+            try { localStorage.setItem(BRIEFING_ID_KEY, briefingId); } catch (e) {}
+        }
+
+        /**
+         * Se a página foi aberta por um link de retomada, busca as respostas no Supabase.
+         */
+        async function loadFromCloudIfLinked() {
+            if (!supabaseClient) { setSyncStatus('offline'); return; }
+            const fromUrl = new URLSearchParams(window.location.search).get('b');
+            if (!fromUrl) { setSyncStatus('idle'); return; }
+
+            setSyncStatus('loading');
+            const { data, error } = await supabaseClient.rpc('carregar_briefing', { p_id: briefingId });
+            if (error) {
+                console.error(error);
+                setSyncStatus('error');
+                return;
+            }
+            if (data && typeof data === 'object') {
+                answers = { ...answers, ...data };
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(answers)); } catch (e) {}
+                renderApp();
+                showToast('Respostas recuperadas. Pode continuar de onde parou!', 'success');
+            }
+            setSyncStatus('saved');
+        }
+
+        /**
+         * Agenda o salvamento no Supabase (espera 1,5 s sem digitação para não gravar a cada tecla).
+         */
+        function scheduleCloudSave() {
+            if (!supabaseClient) return;
+            setSyncStatus('pending');
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => saveToCloud('rascunho'), 1500);
+        }
+
+        /**
+         * Grava as respostas no Supabase via função segura salvar_briefing.
+         */
+        function saveToCloud(status = 'rascunho') {
+            if (!supabaseClient) return Promise.resolve(false);
+            clearTimeout(cloudSaveTimer);
+            cloudSaveInFlight = cloudSaveInFlight.then(async () => {
+                setSyncStatus('saving');
+                const { error } = await supabaseClient.rpc('salvar_briefing', {
+                    p_id: briefingId,
+                    p_respostas: answers,
+                    p_status: status
+                });
+                if (error) {
+                    console.error('Erro ao salvar no Supabase:', error);
+                    setSyncStatus('error');
+                    return false;
+                }
+                setSyncStatus('saved');
+                return true;
+            });
+            return cloudSaveInFlight;
+        }
+
+        /**
+         * Atualiza o indicador de sincronização no rodapé.
+         */
+        function setSyncStatus(state) {
+            const el = document.getElementById('sync-status');
+            if (!el) return;
+            const map = {
+                offline: ['ph-cloud-slash', 'text-slate-400', 'Salvo apenas neste navegador'],
+                idle:    ['ph-cloud', 'text-slate-400', 'Conectado'],
+                loading: ['ph-cloud-arrow-down', 'text-slate-500', 'Recuperando respostas…'],
+                pending: ['ph-cloud', 'text-slate-400', 'Alterações não sincronizadas…'],
+                saving:  ['ph-cloud-arrow-up', 'text-slate-500', 'Salvando…'],
+                saved:   ['ph-cloud-check', 'text-teal-700', 'Salvo na nuvem'],
+                error:   ['ph-cloud-warning', 'text-rose-600', 'Não foi possível salvar na nuvem (salvo neste navegador)']
+            };
+            const [icon, color, label] = map[state] || map.idle;
+            el.className = `mt-1.5 inline-flex items-center gap-1.5 ${color}`;
+            el.innerHTML = `<i class="ph ${icon}"></i> <span>${label}</span>`;
+        }
+
+        /**
+         * Copia um link com o id desta entrevista, para continuar no celular ou outro computador.
+         */
+        function copyResumeLink() {
+            const url = `${window.location.origin}${window.location.pathname}?b=${briefingId}`;
+            const tmp = document.createElement('textarea');
+            tmp.value = url;
+            tmp.style.position = 'fixed';
+            tmp.style.left = '-9999px';
+            document.body.appendChild(tmp);
+            tmp.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(tmp);
+            showToast(supabaseClient
+                ? 'Link copiado! Abra em outro aparelho para continuar.'
+                : 'Link copiado, mas a nuvem ainda não está configurada.', supabaseClient ? 'success' : 'error');
+        }
 
         /**
          * Carrega respostas salvas anteriormente no localStorage para evitar perda de dados.
@@ -340,6 +493,7 @@
                 console.warn("Não foi possível salvar no armazenamento local:", e);
             }
             updateProgressUI();
+            scheduleCloudSave();
         }
 
         /**
@@ -827,6 +981,16 @@
             document.getElementById('result-section').classList.remove('hidden');
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Marca o briefing como concluído no Supabase
+            if (supabaseClient) {
+                saveToCloud('concluido').then(ok => {
+                    showToast(ok
+                        ? 'Briefing enviado com sucesso!'
+                        : 'Não foi possível enviar agora. Use "Copiar Tudo" ou "Baixar .txt".',
+                        ok ? 'success' : 'error');
+                });
+            }
         }
 
         /**
