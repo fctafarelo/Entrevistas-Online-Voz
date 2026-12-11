@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Área Administrativa — Entrevistas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        sage: {
+                            50: '#f4f7f6', 100: '#e3ebe8', 200: '#c6d7d1', 300: '#9ebcb2', 400: '#759c90',
+                            500: '#568074', 600: '#42665c', 700: '#37534b', 800: '#2f443e', 900: '#293935',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-sage-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 text-white sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center shrink-0">
+                    <i class="ph-fill ph-shield-check text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg sm:text-xl leading-tight">Área Administrativa</h1>
+                    <p class="text-xs sm:text-sm text-slate-400">Entrevistas dos clientes</p>
+                </div>
+            </div>
+            <div id="header-actions" class="hidden flex items-center gap-2">
+                <span id="admin-email" class="hidden sm:inline text-xs text-slate-400 mr-1"></span>
+                <button type="button" onclick="loadClients()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="ph ph-arrows-clockwise"></i> <span class="hidden sm:inline">Atualizar</span>
+                </button>
+                <button type="button" onclick="logout()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-rose-600 transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="ph ph-sign-out"></i> Sair
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+
+        <section id="loading-section" class="py-24 flex flex-col items-center justify-center text-slate-500 gap-3">
+            <i class="ph ph-circle-notch animate-spin text-3xl text-teal-700"></i>
+            <p class="text-sm">Carregando…</p>
+        </section>
+
+        <!-- LOGIN -->
+        <section id="login-section" class="hidden fade-in">
+            <div class="max-w-sm mx-auto bg-white rounded-3xl border border-sage-200 shadow-sm p-6 sm:p-7">
+                <h2 class="font-display text-xl font-bold text-slate-900 mb-1">Entrar</h2>
+                <p class="text-sm text-slate-500 mb-5">Acesso exclusivo do administrador.</p>
+                <div id="login-message" class="hidden mb-4 px-4 py-3 rounded-2xl text-sm bg-rose-50 text-rose-800 border border-rose-200"></div>
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">E-mail</label>
+                        <input id="login-email" type="email" autocomplete="email" required class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all">
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Senha</label>
+                        <input id="login-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 px-4 py-3 text-sm outline-none transition-all">
+                    </div>
+                    <button type="submit" id="btn-login" class="w-full px-5 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph ph-sign-in text-lg"></i> Entrar
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SEM PERMISSÃO -->
+        <section id="denied-section" class="hidden fade-in">
+            <div class="max-w-md mx-auto bg-white rounded-3xl border border-rose-200 shadow-sm p-8 text-center">
+                <div class="w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                    <i class="ph-fill ph-lock-key text-3xl"></i>
+                </div>
+                <h2 class="font-display text-xl font-bold text-slate-900">Acesso restrito</h2>
+                <p class="text-sm text-slate-500 mt-2">Esta área é exclusiva do administrador.</p>
+                <button type="button" onclick="logout()" class="mt-5 px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-medium cursor-pointer">Sair</button>
+            </div>
+        </section>
+
+        <!-- LISTA DE CLIENTES -->
+        <section id="list-section" class="hidden fade-in space-y-5">
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl border border-sage-200 p-4">
+                    <p class="text-xs text-slate-500">Clientes</p>
+                    <p id="stat-total" class="font-display text-2xl font-bold text-slate-900">0</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-sage-200 p-4">
+                    <p class="text-xs text-slate-500">Entrevistas salvas</p>
+                    <p id="stat-done" class="font-display text-2xl font-bold text-teal-700">0</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-sage-200 p-4">
+                    <p class="text-xs text-slate-500">Em andamento</p>
+                    <p id="stat-progress" class="font-display text-2xl font-bold text-amber-600">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-sage-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="font-display text-lg font-bold text-slate-900">Clientes cadastrados</h2>
+                    <div class="relative">
+                        <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input id="search" type="search" oninput="renderClients()" placeholder="Buscar por nome, e-mail ou WhatsApp" class="w-full sm:w-72 rounded-xl border border-sage-200 bg-sage-50/40 focus:bg-white focus:border-teal-600 pl-9 pr-3 py-2 text-sm outline-none">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-sage-50 text-left text-xs uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-4 sm:px-5 py-3 font-semibold">Cliente</th>
+                                <th class="px-4 py-3 font-semibold">E-mail</th>
+                                <th class="px-4 py-3 font-semibold">WhatsApp</th>
+                                <th class="px-4 py-3 font-semibold">Entrevista</th>
+                                <th class="px-4 sm:px-5 py-3 font-semibold">Data</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-body" class="divide-y divide-sage-100"></tbody>
+                    </table>
+                </div>
+                <p id="empty-state" class="hidden p-10 text-center text-sm text-slate-500">Nenhum cliente encontrado.</p>
+            </div>
+        </section>
+
+        <!-- DETALHE DA ENTREVISTA -->
+        <section id="detail-section" class="hidden fade-in space-y-5">
+            <button type="button" onclick="backToList()" class="text-sm text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer">
+                <i class="ph ph-arrow-left"></i> Voltar para a lista
+            </button>
+            <div class="bg-white rounded-3xl border border-sage-200 p-6 sm:p-8 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-sage-100">
+                    <div>
+                        <span id="detail-badge"></span>
+                        <h2 id="detail-title" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-2"></h2>
+                        <div id="detail-meta" class="text-sm text-slate-500 mt-2 space-y-1"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="downloadTxt()" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-medium transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-download-simple"></i> Baixar .txt
+                        </button>
+                        <button type="button" onclick="copyAll()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer">
+                            <i class="ph ph-copy"></i> Copiar tudo
+                        </button>
+                    </div>
+                </div>
+                <div id="detail-list" class="divide-y divide-sage-100 mt-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i id="toast-icon" class="ph-fill ph-check-circle text-teal-400 text-lg"></i>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <script>
+        const QUESTIONS = window.QUESTIONS;
+        const CFG = window.APP_CONFIG;
+        const esc = window.escapeHtml;
+        const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+
+        let adminUser = null;
+        let clients = [];
+        let currentClient = null;
+
+        window.addEventListener('load', async () => {
+            const { data } = await sb.auth.getSession();
+            if (data.session) await enterAdmin(data.session.user);
+            else showOnly('login-section');
+        });
+
+        function showOnly(id) {
+            ['loading-section', 'login-section', 'denied-section', 'list-section', 'detail-section'].forEach(s =>
+                document.getElementById(s).classList.toggle('hidden', s !== id));
+            const inside = id === 'list-section' || id === 'detail-section';
+            document.getElementById('header-actions').classList.toggle('hidden', !inside && id !== 'denied-section');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const msg = document.getElementById('login-message');
+            msg.classList.add('hidden');
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            const { data, error } = await sb.auth.signInWithPassword({
+                email: document.getElementById('login-email').value.trim(),
+                password: document.getElementById('login-password').value
+            });
+            btn.disabled = false;
+            if (error) {
+                msg.textContent = window.traduzErroAuth(error);
+                msg.classList.remove('hidden');
+                return;
+            }
+            await enterAdmin(data.user);
+        }
+
+        async function enterAdmin(user) {
+            showOnly('loading-section');
+            const { data: isAdmin, error } = await sb.rpc('is_admin');
+            if (error || isAdmin !== true) {
+                showOnly('denied-section');
+                return;
+            }
+            adminUser = user;
+            document.getElementById('admin-email').textContent = user.email;
+            await loadClients();
+        }
+
+        async function logout() {
+            await sb.auth.signOut();
+            adminUser = null;
+            clients = [];
+            showOnly('login-section');
+        }
+
+        async function loadClients() {
+            const { data, error } = await sb
+                .from('perfis')
+                .select('id, nome, email, whatsapp, criado_em, entrevistas(id, respostas, status, criado_em, atualizado_em, concluido_em)')
+                .order('criado_em', { ascending: false });
+            if (error) {
+                console.error(error);
+                showToast('Não foi possível carregar os clientes.', 'error');
+                return;
+            }
+            clients = (data || [])
+                .filter(c => c.id !== adminUser.id)
+                .map(c => ({ ...c, entrevista: Array.isArray(c.entrevistas) ? (c.entrevistas[0] || null) : (c.entrevistas || null) }));
+
+            clients.sort((a, b) => dataRef(b) - dataRef(a));
+
+            document.getElementById('stat-total').textContent = clients.length;
+            document.getElementById('stat-done').textContent = clients.filter(c => c.entrevista && c.entrevista.status === 'concluido').length;
+            document.getElementById('stat-progress').textContent = clients.filter(c => c.entrevista && c.entrevista.status !== 'concluido').length;
+
+            renderClients();
+            if (!document.getElementById('detail-section').classList.contains('hidden') && currentClient) {
+                const updated = clients.find(c => c.id === currentClient.id);
+                if (updated) openInterview(updated.id);
+            } else {
+                showOnly('list-section');
+            }
+        }
+
+        function dataRef(c) {
+            const e = c.entrevista;
+            return new Date((e && (e.concluido_em || e.atualizado_em)) || c.criado_em).getTime();
+        }
+
+        function interviewTitle(c) {
+            return `Entrevista — ${c.nome}`;
+        }
+
+        function renderClients() {
+            const term = document.getElementById('search').value.trim().toLowerCase();
+            const termDigits = term.replace(/\D/g, '');
+            const list = clients.filter(c => !term
+                || (c.nome || '').toLowerCase().includes(term)
+                || (c.email || '').toLowerCase().includes(term)
+                || (termDigits && (c.whatsapp || '').includes(termDigits)));
+
+            document.getElementById('empty-state').classList.toggle('hidden', list.length > 0);
+            document.getElementById('clients-body').innerHTML = list.map(c => {
+                const e = c.entrevista;
+                let entrevistaCell, dataCell;
+                if (!e) {
+                    entrevistaCell = `<span class="text-xs text-slate-400 italic">Ainda não iniciou</span>`;
+                    dataCell = `<span class="text-slate-400">Cadastro: ${esc(window.formatDateTime(c.criado_em))}</span>`;
+                } else {
+                    const done = e.status === 'concluido';
+                    entrevistaCell = `
+                        <button type="button" onclick="openInterview('${c.id}')" class="text-left px-3.5 py-2 rounded-xl ${done ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200'} text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 cursor-pointer">
+                            <i class="ph-fill ${done ? 'ph-file-text' : 'ph-hourglass-medium'}"></i>
+                            <span>${esc(interviewTitle(c))}</span>
+                        </button>
+                        ${done ? '' : '<div class="text-[11px] text-amber-700 mt-1">Em andamento</div>'}`;
+                    dataCell = done
+                        ? `<span class="font-medium text-slate-800">${esc(window.formatDateTime(e.concluido_em))}</span><div class="text-[11px] text-slate-400">salva</div>`
+                        : `<span class="text-slate-600">${esc(window.formatDateTime(e.atualizado_em))}</span><div class="text-[11px] text-slate-400">última edição</div>`;
+                }
+                const wa = c.whatsapp
+                    ? `<a href="${window.whatsappLink(c.whatsapp)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 whitespace-nowrap"><i class="ph-fill ph-whatsapp-logo"></i> ${esc(window.formatWhatsapp(c.whatsapp))}</a>`
+                    : '<span class="text-slate-400">—</span>';
+                return `
+                    <tr class="hover:bg-sage-50/60 align-top">
+                        <td class="px-4 sm:px-5 py-4 font-semibold text-slate-900">${esc(c.nome)}</td>
+                        <td class="px-4 py-4"><a href="mailto:${esc(c.email)}" class="text-slate-700 hover:text-teal-700 break-all">${esc(c.email)}</a></td>
+                        <td class="px-4 py-4">${wa}</td>
+                        <td class="px-4 py-4">${entrevistaCell}</td>
+                        <td class="px-4 sm:px-5 py-4 text-xs sm:text-sm whitespace-nowrap">${dataCell}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function openInterview(clientId) {
+            const c = clients.find(x => x.id === clientId);
+            if (!c || !c.entrevista) return;
+            currentClient = c;
+            const e = c.entrevista;
+            const done = e.status === 'concluido';
+
+            document.getElementById('detail-badge').innerHTML = done
+                ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-full"><i class="ph-fill ph-check-circle"></i> Salva pelo cliente</span>`
+                : `<span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 px-3 py-1 rounded-full"><i class="ph-fill ph-hourglass-medium"></i> Em andamento</span>`;
+            document.getElementById('detail-title').textContent = interviewTitle(c);
+            document.getElementById('detail-meta').innerHTML = `
+                <p><i class="ph ph-envelope-simple"></i> ${esc(c.email)} &nbsp;•&nbsp; <i class="ph ph-whatsapp-logo"></i> <a class="text-emerald-700 hover:underline" target="_blank" rel="noopener" href="${window.whatsappLink(c.whatsapp)}">${esc(window.formatWhatsapp(c.whatsapp))}</a></p>
+                <p><i class="ph ph-calendar-blank"></i> ${done ? 'Salva em ' + esc(window.formatDateTime(e.concluido_em)) : 'Última edição em ' + esc(window.formatDateTime(e.atualizado_em))}</p>`;
+
+            const respostas = e.respostas || {};
+            document.getElementById('detail-list').innerHTML = QUESTIONS.map(q => {
+                const raw = (respostas[q.id] || '').trim();
+                const display = raw ? esc(raw).replace(/\n/g, '<br>') : '<span class="italic text-slate-400">Não respondida</span>';
+                return `
+                    <div class="py-5 first:pt-4 last:pb-2">
+                        <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${q.id}. ${esc(q.category)}</span>
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-800 mt-2 mb-2">${esc(q.question)}</h3>
+                        <div class="bg-sage-50/70 rounded-2xl p-4 border border-sage-200/60 text-sm sm:text-base text-slate-700 leading-relaxed">${display}</div>
+                    </div>`;
+            }).join('');
+
+            showOnly('detail-section');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToList() {
+            currentClient = null;
+            showOnly('list-section');
+        }
+
+        function plainText() {
+            const c = currentClient;
+            const e = c.entrevista;
+            const r = e.respostas || {};
+            const lines = [
+                '====================================================',
+                interviewTitle(c).toUpperCase(),
+                `E-mail: ${c.email}`,
+                `WhatsApp: ${window.formatWhatsapp(c.whatsapp)}`,
+                e.status === 'concluido' ? `Salva em: ${window.formatDateTime(e.concluido_em)}` : `Em andamento (última edição: ${window.formatDateTime(e.atualizado_em)})`,
+                '====================================================',
+                ''
+            ];
+            QUESTIONS.forEach(q => {
+                lines.push(`${q.id}. ${q.question}`);
+                lines.push(`Resposta: ${(r[q.id] || '').trim() || '(Não respondida)'}`);
+                lines.push('', '----------------------------------------------------', '');
+            });
+            return lines.join('\n');
+        }
+
+        function copyAll() {
+            const text = plainText();
+            const done = () => showToast('Entrevista copiada!', 'success');
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+            } else {
+                fallbackCopy(text, done);
+            }
+        }
+        function fallbackCopy(text, cb) {
+            const t = document.createElement('textarea');
+            t.value = text; t.style.position = 'fixed'; t.style.left = '-9999px';
+            document.body.appendChild(t); t.select();
+            try { document.execCommand('copy'); cb(); } catch (e) { showToast('Não foi possível copiar.', 'error'); }
+            document.body.removeChild(t);
+        }
+
+        function downloadTxt() {
+            const blob = new Blob([plainText()], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const slug = (currentClient.nome || 'cliente').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'cliente';
+            const a = document.createElement('a');
+            a.href = url; a.download = `entrevista_${slug}.txt`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-icon').className = type === 'error'
+                ? 'ph-fill ph-warning-circle text-rose-400 text-lg'
+                : 'ph-fill ph-check-circle text-teal-400 text-lg';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
